@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -83,7 +84,13 @@ textarea{width:100%;min-height:96px;border:3px solid var(--line);border-radius:2
 .empty svg{width:120px;height:120px}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:99px;font-size:18px;font-weight:600;z-index:20;white-space:nowrap}
 .toast[hidden]{display:none}
-.small{font-size:14px;color:var(--soft);margin-top:30px}
+.small{font-size:15px;color:var(--soft);margin-top:30px}
+.store-local{color:var(--ink);background:light-dark(#fff0c2,#4a3d1c);border-radius:16px;padding:12px 14px}
+.backup{margin-top:16px;border:2px solid var(--line);border-radius:18px;padding:4px 16px;background:var(--panel)}
+.backup summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.backup p{font-size:15px;color:var(--soft);margin:4px 0 10px}
+.bkrow{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}.bkrow .bk{margin:0}
+.bk{min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:8px 16px;font-weight:600;margin-bottom:12px}
 @media(max-width:600px){.big{grid-template-columns:minmax(0,1fr)}.bigface{max-width:300px;width:78%;margin:0 auto}.bigtext{text-align:center}}
 </style>
 </head>
@@ -98,7 +105,15 @@ textarea{width:100%;min-height:96px;border:3px solid var(--line);border-radius:2
     <h1>Mein Gefühle-Tagebuch</h1>
     <p class="sub">Hier steht, wie es dir an den letzten Tagen ging.</p>
     <div id="diary"></div>
-    <p class="small" id="storenote">Das Tagebuch bleibt nur auf diesem Gerät gespeichert.</p>
+    <p class="small" id="storenote">Verbinde mit dem Konto …</p>
+    <details class="backup"><summary>Sicherung (für Erwachsene)</summary>
+      <p>„Tagebuch sichern“ speichert alle Einträge als Datei, zum Beispiel in der Dateien-App oder über das Teilen-Menü. Mit „Sicherung laden“ holst du sie zurück. Vorhandene Einträge bleiben dabei erhalten.</p>
+      <div class="bkrow">
+        <button class="bk" id="bk-save">Tagebuch sichern</button>
+        <button class="bk" id="bk-load">Sicherung laden</button>
+      </div>
+      <input type="file" id="bk-file" accept=".json,application/json,text/plain" hidden>
+    </details>
   </section>
 </main>
 
@@ -281,11 +296,50 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const byId=id=>F.find(f=>f.id===id);
 const $=id=>document.getElementById(id);
 
-// Speicher
+// Speicher: im Claude-Konto (db), sonst nur im Browser
 const KEY='lilli-gefuehle-v1';
-let mem=[], canStore=true;
-function load(){try{const v=localStorage.getItem(KEY);return v?JSON.parse(v):[]}catch(e){canStore=false;return mem}}
-function store(list){mem=list;try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){canStore=false}}
+let entries=[], canStore=true, cloud=null, unsub=null, mode='wait', synced=false;
+const uploading=new Set();
+const valid=x=>x&&typeof x.ts==='number'&&byId(x.f)?{f:x.f,l:(x.l===0||x.l===1||x.l===2)?x.l:null,r:Array.isArray(x.r)?x.r.filter(r=>typeof r==='string').slice(0,10):[],n:typeof x.n==='string'?x.n.slice(0,400):'',ts:x.ts}:null;
+try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');entries=Array.isArray(v)?v.map(valid).filter(Boolean):[]}catch(e){canStore=false}
+const sortE=()=>entries.sort((a,b)=>b.ts-a.ts);
+function cache(){try{localStorage.setItem(KEY,JSON.stringify(entries))}catch(e){canStore=false}}
+function load(){return entries}
+function refresh(){note();if(!$('v-diary').hidden)renderDiary()}
+function cloudFail(){if(unsub){try{unsub()}catch(e){}}unsub=null;cloud=null;mode='local';refresh()}
+async function push(x){if(!cloud)return;uploading.add(x.ts);try{await cloud.doc('e'+x.ts).set(x)}catch(err){cloudFail()}finally{uploading.delete(x.ts)}}
+async function addEntry(x){entries.unshift(x);sortE();cache();await push(x)}
+async function delEntry(ts){entries=entries.filter(x=>x.ts!==ts);cache();if(cloud){try{await cloud.doc('e'+ts).delete()}catch(err){cloudFail()}}}
+function note(){
+  const t={cloud:'Dein Tagebuch ist in deinem Claude-Konto gespeichert. Es bleibt erhalten und ist auf allen Geräten gleich, auf denen du angemeldet bist.',
+    wait:'Verbinde mit dem Konto …',
+    device:'Das Tagebuch ist auf diesem Gerät gespeichert. Mach ab und zu eine Sicherung, damit nichts verloren geht.',
+    local:canStore?'Achtung: Hier ist niemand bei Claude angemeldet. Das Tagebuch liegt nur vorübergehend in diesem Browser und kann verschwinden. Bitte bei Claude anmelden oder unten eine Sicherung machen.':'Achtung: Dieses Gerät erlaubt hier kein Speichern. Die Einträge gehen beim Schließen verloren. Bitte bei Claude anmelden.'}[mode];
+  $('storenote').textContent=t;$('storenote').className='small store-'+mode;
+}
+(async()=>{
+  let timer=setTimeout(()=>{if(mode==='wait'){mode='local';refresh()}},10000);
+  try{
+    if(!window.claude||typeof claude.use!=='function'){clearTimeout(timer);mode=canStore?'device':'local';try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}refresh();return}
+    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    const uid=user?await user.id():null;
+    if(!db||!uid)throw 0;
+    const col=db.collection('data/users/'+uid);
+    cloud=col;
+    unsub=col.onSnapshot(snap=>{
+      if(!cloud)return;
+      if(!synced&&snap.metadata.fromCache)return;
+      const remote=snap.docs.map(d=>valid(d.data())).filter(Boolean), have=new Set(remote.map(x=>x.ts));
+      if(!synced){synced=true;clearTimeout(timer);
+        const missing=entries.filter(x=>!have.has(x.ts));
+        missing.forEach(x=>uploading.add(x.ts));
+        (async()=>{for(const x of missing)await push(x)})();
+      }
+      entries=remote.concat(entries.filter(x=>uploading.has(x.ts)&&!have.has(x.ts)));
+      sortE();cache();mode='cloud';refresh();
+    },()=>{clearTimeout(timer);cloudFail()});
+  }catch(e){clearTimeout(timer);cloud=null;mode='local';refresh()}
+})();
 
 // Startseite
 $('grid').innerHTML=G.map(g=>`<h2>${g.n}</h2><div class="grid">${F.filter(f=>f.g===g.id).map(f=>`<button class="card" style="--c:${f.c}" data-id="${f.id}">${face(f.f)}<span>${f.n}</span></button>`).join('')}</div>`).join('');
@@ -320,9 +374,7 @@ $('speak').addEventListener('click',()=>{if(!cur)return;try{speechSynthesis.canc
 let tt;
 function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2200)}
 $('save').addEventListener('click',()=>{
-  const list=load();
-  list.unshift({f:cur.id,l:lvl,r:[...rs],n:$('note').value.trim().slice(0,400),ts:Date.now()});
-  store(list.slice(0,500));
+  addEntry({f:cur.id,l:lvl,r:[...rs],n:$('note').value.trim().slice(0,400),ts:Date.now()});
   close(); show('diary'); toast('Gespeichert. Gut gemacht!');
 });
 
@@ -330,7 +382,6 @@ $('save').addEventListener('click',()=>{
 const fmt=new Intl.DateTimeFormat('de-DE',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 function renderDiary(){
   const list=load().filter(e=>byId(e.f));
-  $('storenote').textContent=canStore?'Das Tagebuch bleibt nur auf diesem Gerät gespeichert.':'Dieses Gerät erlaubt hier kein Speichern. Die Einträge gehen beim Schließen verloren.';
   if(!list.length){$('diary').innerHTML=`<div class="empty" style="--c:#ffd447">${face(F[0].f)}<p>Noch keine Einträge. Tipp unten auf <b>Gefühle</b> und such dir eine Karte aus.</p></div>`;return}
   const week=Date.now()-7*864e5, cnt={};
   list.filter(e=>e.ts>=week).forEach(e=>cnt[e.f]=(cnt[e.f]||0)+1);
@@ -341,7 +392,35 @@ function renderDiary(){
 }
 $('diary').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;
   if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Löschen?';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='✕'}},3000);return}
-  store(load().filter(x=>x.ts!==+b.dataset.ts));renderDiary()});
+  delEntry(+b.dataset.ts);renderDiary()});
+
+// Sicherung als Datei
+async function saveBackup(){
+  const d=new Date(), stamp=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const name='lillis-tagebuch-'+stamp+'.json';
+  const txt=JSON.stringify({app:'lillis-gefuehlskarten',version:1,saved:d.toISOString(),entries},null,1);
+  const blob=new Blob([txt],{type:'application/json'});
+  try{
+    const file=new File([blob],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Lillis Tagebuch'});toast('Sicherung erstellt');return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  try{
+    const url=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);toast('Sicherung gespeichert');
+  }catch(e){toast('Speichern hat nicht geklappt')}
+}
+$('bk-save').addEventListener('click',saveBackup);
+$('bk-load').addEventListener('click',()=>{$('bk-file').value='';$('bk-file').click()});
+$('bk-file').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  let data;try{data=JSON.parse(await f.text())}catch(err){toast('Das ist keine gültige Sicherung');return}
+  const list=Array.isArray(data)?data:(data&&Array.isArray(data.entries)?data.entries:null);
+  if(!list){toast('Das ist keine gültige Sicherung');return}
+  const have=new Set(entries.map(x=>x.ts));let n=0;
+  for(const x of list.map(valid).filter(Boolean)){if(have.has(x.ts))continue;have.add(x.ts);await addEntry(x);n++}
+  renderDiary();toast(n?(n===1?'1 Eintrag':n+' Einträge')+' wiederhergestellt':'Alles schon da, nichts Neues');
+});
 
 function show(v){
   $('v-home').hidden=v!=='home';$('v-diary').hidden=v!=='diary';
