@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gefühle">
+<meta name="theme-color" content="#fff4e3">
+<title>Lillis Gefühlskarten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: warm, ruhig, ermutigend – für ein 7-jähriges Kind, wenig Text, große Wörter
+   IDEA: ein Stapel bunter Gefühlskarten auf dem Küchentisch, die man antippt und umdreht
+   PICTURE: selbst gezeichnete runde Gesichter, eins pro Gefühl, auf farbigen Karten
+   COLOUR and TYPE: warmes Papier, jede Karte ihre eigene satte Farbe; Fredoka rund und freundlich
+   LAYOUT: Kartengitter in 3 Gruppen (3 Spalten Handy, 4–6 Tablet), Detailkarte darüber, Tagebuch als Liste, große Leiste unten */
+:root{color-scheme:light dark;--bg:light-dark(#fff4e3,#1e1a2b);--ink:light-dark(#2b2140,#f4eeff);--soft:light-dark(#6b5d7d,#c3b8d6);--panel:light-dark(#ffffff,#2b2540);--line:light-dark(#eadcc6,#3d3557);--accent:#ff5a7a;--face:#3a2a20}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,"Nunito","Trebuchet MS",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+main{max-width:1100px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:6px 0 4px;font-weight:700;text-wrap:balance}
+h2{font-size:clamp(24px,4.5vw,32px);line-height:1.1;margin:24px 0 10px;font-weight:600}
+.sub{color:var(--soft);margin:0 0 18px;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,28vw),1fr));gap:12px}
+#grid h2:first-child{margin-top:4px}
+.card{border:0;font-family:inherit;padding:0;border-radius:24px;background:var(--c);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 4px 0 rgba(0,0,0,.12),0 10px 22px -12px rgba(60,30,10,.35);transition:transform .15s}
+.card:active{transform:scale(.96)}
+.card svg{width:100%;height:auto;display:block}
+.card span{background:#fffdf8;color:#2b2140;font-weight:600;font-size:clamp(14px,3.9vw,20px);padding:7px 4px 9px;text-align:center;overflow-wrap:anywhere;hyphens:auto}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:2px solid var(--line);z-index:5}
+nav button{flex:1;max-width:260px;min-height:58px;border:0;border-radius:18px;background:transparent;font-size:19px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
+nav button[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav svg{width:26px;height:26px}
+.view[hidden]{display:none}
+/* Detailkarte */
+.sheet{position:fixed;inset:0;z-index:10;background:var(--bg);overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.sheet[hidden]{display:none}
+.sheet-in{max-width:760px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.round{min-width:56px;min-height:56px;border-radius:50%;border:2px solid var(--line);background:var(--panel);display:grid;place-items:center}
+.round svg{width:28px;height:28px}
+.big{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center;margin-top:8px}
+.bigface{background:var(--c);border-radius:30px;box-shadow:0 6px 0 rgba(0,0,0,.12);animation:pop .35s ease-out}
+.bigface svg{display:block;width:100%;height:auto}
+@keyframes pop{from{transform:scale(.85) rotate(-3deg);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.bigface{animation:none}.card{transition:none}}
+.bigname{font-size:clamp(38px,8vw,52px);font-weight:700;line-height:1.05;margin:0}
+.say{font-size:20px;margin:10px 0 0}
+.q{font-size:22px;font-weight:600;margin:26px 0 10px}
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lv,.chip{border:3px solid var(--line);background:var(--panel);border-radius:20px;min-height:60px;font-size:18px;font-weight:500;padding:8px 10px}
+.lv{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px}
+.lv i{display:block;border-radius:50%;background:var(--c);border:3px solid var(--face)}
+.lv[aria-pressed=true],.chip[aria-pressed=true]{border-color:var(--ink);background:var(--c);color:#2b2140}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{min-height:52px;padding:8px 18px}
+textarea{width:100%;min-height:96px;border:3px solid var(--line);border-radius:20px;background:var(--panel);padding:14px;font-size:18px;resize:vertical}
+.tips{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.tips li{background:var(--panel);border-radius:18px;padding:14px 16px 14px 54px;position:relative;border:2px solid var(--line);font-size:18px}
+.tips li::before{content:"";position:absolute;left:16px;top:50%;width:24px;height:24px;margin-top:-12px;border-radius:50%;background:var(--c);border:3px solid var(--face)}
+.save{width:100%;min-height:66px;margin-top:26px;border:0;border-radius:22px;background:var(--accent);color:#fff;font-size:22px;font-weight:700;box-shadow:0 5px 0 #c9365a}
+.save:active{transform:translateY(3px);box-shadow:0 2px 0 #c9365a}
+/* Tagebuch */
+.entries{display:grid;gap:12px;padding:0;margin:0;list-style:none}
+.entry{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:10px 12px}
+.entry .mini{background:var(--c);border-radius:18px}
+.entry .mini svg{display:block;width:100%;height:auto}
+.entry b{font-size:21px;font-weight:600}
+.entry p{margin:2px 0 0;color:var(--soft);font-size:16px;overflow-wrap:anywhere}
+.entry .note{color:var(--ink)}
+.del{min-width:48px;min-height:48px;border-radius:14px;border:2px solid var(--line);background:transparent;font-size:15px;color:var(--soft)}
+.del.sure{background:var(--accent);border-color:var(--accent);color:#fff}
+.strip{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.strip span{background:var(--c);color:#2b2140;border-radius:99px;padding:6px 14px;font-weight:500;font-size:16px}
+.empty{background:var(--panel);border:2px dashed var(--line);border-radius:22px;padding:24px;text-align:center;font-size:19px}
+.empty svg{width:120px;height:120px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:99px;font-size:18px;font-weight:600;z-index:20;white-space:nowrap}
+.toast[hidden]{display:none}
+.small{font-size:14px;color:var(--soft);margin-top:30px}
+@media(max-width:600px){.big{grid-template-columns:minmax(0,1fr)}.bigface{max-width:300px;width:78%;margin:0 auto}.bigtext{text-align:center}}
+</style>
+</head>
+<body>
+<main>
+  <section class="view" id="v-home">
+    <h1 id="hello">Hallo Lilli! Wie fühlst du dich gerade?</h1>
+    <p class="sub">Tipp auf die Karte, die zu dir passt.</p>
+    <div id="grid"></div>
+  </section>
+  <section class="view" id="v-diary" hidden>
+    <h1>Mein Gefühle-Tagebuch</h1>
+    <p class="sub">Hier steht, wie es dir an den letzten Tagen ging.</p>
+    <div id="diary"></div>
+    <p class="small" id="storenote">Das Tagebuch bleibt nur auf diesem Gerät gespeichert.</p>
+  </section>
+</main>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="dname">
+  <div class="sheet-in">
+    <div class="top">
+      <button class="round" id="back" aria-label="Zurück zu allen Karten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="round" id="speak" aria-label="Vorlesen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
+    </div>
+    <div class="big">
+      <div class="bigface" id="dface"></div>
+      <div class="bigtext">
+        <p class="bigname" id="dname"></p>
+        <p class="say" id="dsay"></p>
+      </div>
+    </div>
+    <p class="q">Wie stark fühlst du das?</p>
+    <div class="levels" id="levels"></div>
+    <p class="q">Warum fühlst du dich so?</p>
+    <div class="chips" id="reasons"></div>
+    <p class="q"><label for="note">Möchtest du mehr erzählen?</label></p>
+    <textarea id="note" maxlength="400" placeholder="Ich fühle mich so, weil …"></textarea>
+    <p class="q" id="tiphead"></p>
+    <ul class="tips" id="tips"></ul>
+    <button class="save" id="save">In mein Tagebuch</button>
+  </div>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<nav>
+  <button id="t-home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="3" y="4" width="8" height="11" rx="2"/><rect x="13" y="9" width="8" height="11" rx="2"/></svg>Gefühle</button>
+  <button id="t-diary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11M9 8h6"/></svg>Tagebuch</button>
+</nav>
+
+<script>
+{
+const INK='#3a2a20', SKIN='#ffe2bd', FUR='#f2bd7f', EAR='#a0623a', PATCH='#c98548', MUZ='#fff4e2';
+const G=[{id:'gut',n:'Schöne Gefühle'},{id:'schwer',n:'Schwere Gefühle'},{id:'mehr',n:'Und noch mehr'}];
+const F=[
+ {id:'froehlich',g:'gut',n:'fröhlich',c:'#ffd447',f:{e:'happy',m:'grin',x:['blush']},s:'Ich bin fröhlich! Am liebsten würde ich hüpfen und lachen.',th:'Was kannst du jetzt machen?',t:['Erzähl jemandem, was dich so froh macht.','Tanz zu deinem Lieblingslied.','Mal ein Bild von dem schönen Moment.']},
+ {id:'stolz',g:'gut',n:'stolz',c:'#ffa646',f:{e:'happy',b:'up',m:'smile',x:['sparkle','blush']},s:'Ich bin stolz! Das habe ich ganz alleine geschafft.',th:'Was kannst du jetzt machen?',t:['Zeig jemandem, was du geschafft hast.','Klopf dir selbst auf die Schulter.','Denk dran: Das nächste Mal schaffst du es wieder.']},
+ {id:'verliebt',g:'gut',n:'verliebt',c:'#ff92c2',f:{e:'heart',m:'smile',x:['blush','hearts']},s:'Ich habe jemanden ganz doll lieb.',th:'Was kannst du jetzt machen?',t:['Mal ein Bild für die Person.','Sag ihr, dass du sie lieb hast.','Eine dicke Umarmung geben.']},
+ {id:'aufgeregt',g:'gut',n:'aufgeregt',c:'#93dd6f',f:{e:'star',b:'high',m:'grin',x:['zip'],ear:'up'},s:'Ich bin aufgeregt! Ich kann kaum still sitzen.',th:'Was hilft, wenn ich aufgeregt bin?',t:['Tief atmen und die Schultern locker lassen.','Hüpf zehnmal auf der Stelle.','Erzähl, worauf du dich freust.']},
+ {id:'mutig',g:'gut',n:'mutig',c:'#ff8a3d',f:{e:'dot',b:'firm',m:'smile',x:['sparkle'],ear:'up'},s:'Ich bin mutig! Ich traue mich, auch wenn es ein bisschen kribbelt.',th:'Was macht dich mutig?',t:['Denk an etwas, das du schon geschafft hast.','Stell dich groß hin wie ein Superheld.','Ein Schritt nach dem anderen.']},
+ {id:'neugierig',g:'gut',n:'neugierig',c:'#5fd0e8',f:{e:'up',b:'one',m:'tiny',x:['mag'],ear:'up'},s:'Ich bin neugierig. Ich möchte wissen, wie das geht!',th:'Was kannst du jetzt machen?',t:['Stell ganz viele Fragen.','Schau dir etwas mit der Lupe an.','Probier es einfach selbst aus.']},
+ {id:'ruhig',g:'gut',n:'ruhig',c:'#a8dcc8',f:{e:'down',m:'smile',x:['notes']},s:'Ich bin ganz ruhig. In mir ist alles still und gemütlich.',th:'Was macht dich ruhig?',t:['Leise Musik hören.','Unter eine weiche Decke kuscheln.','Die Augen zumachen und langsam atmen.']},
+ {id:'dankbar',g:'gut',n:'dankbar',c:'#ffb6a3',f:{e:'happy',b:'up',m:'smile',x:['bigheart','blush']},s:'Ich bin dankbar. Jemand war richtig lieb zu mir.',th:'Was kannst du jetzt machen?',t:['Danke sagen.','Ein kleines Bild als Danke malen.','Jemand anderem auch etwas Liebes tun.']},
+ {id:'frech',g:'gut',n:'frech',c:'#f7a8ff',f:{e:'wink',b:'one',m:'tongue'},s:'Ich bin frech! Hihi, ich hab da so eine Idee …',th:'Gut zu wissen',t:['Frech sein macht Spaß, solange es niemanden traurig macht.','Frag dich: Lacht der andere auch mit?']},
+ {id:'albern',g:'gut',n:'albern',c:'#ffe07a',f:{e:'cross',b:'high',m:'tongue',x:['zip'],ear:'up'},s:'Ich bin albern! Alles ist so lustig, ich muss kichern.',th:'Was kannst du jetzt machen?',t:['Lustige Grimassen vor dem Spiegel.','Einen Witz erzählen.','Wenn Ruhe sein muss: dreimal tief atmen.']},
+ {id:'erleichtert',g:'gut',n:'erleichtert',c:'#b4e3ff',f:{e:'down',b:'up',m:'sigh',x:['puff']},s:'Puh, bin ich erleichtert! Es ist doch alles gut gegangen.',th:'Was kannst du jetzt machen?',t:['Einmal ganz laut „Puh!“ ausatmen.','Erzähl, worüber du dir Sorgen gemacht hast.']},
+ {id:'ueberrascht',g:'gut',n:'überrascht',c:'#4fd3c4',f:{e:'wide',b:'high',m:'o',x:['bang'],ear:'up'},s:'Oh! Damit habe ich gar nicht gerechnet.',th:'Was kannst du jetzt machen?',t:['Erzähl, was dich überrascht hat.','War es eine schöne oder eine doofe Überraschung?']},
+ {id:'traurig',g:'schwer',n:'traurig',c:'#86b8ff',f:{e:'dot',b:'sad',m:'frown',x:['tears'],ear:'low'},s:'Ich bin traurig. Mir ist ein bisschen nach Weinen zumute.',th:'Was hilft, wenn ich traurig bin?',t:['Kuscheln mit Mama, Papa oder deinem Kuscheltier.','Weinen ist okay. Danach geht es oft etwas besser.','Erzähl jemandem, was passiert ist.']},
+ {id:'wuetend',g:'schwer',n:'wütend',c:'#ff6d5e',f:{e:'dot',b:'angry',m:'teeth',x:['steam'],fill:'#ffb39c'},s:'Ich bin wütend! In mir drin kocht es.',th:'Was hilft, wenn ich wütend bin?',t:['Ganz tief einatmen, wie ein großer Luftballon, und langsam auspusten.','Fest mit den Füßen auf den Boden stampfen.','Ein Kissen ganz doll drücken.','Wenn du ruhiger bist: sag, was dich geärgert hat.']},
+ {id:'aengstlich',g:'schwer',n:'ängstlich',c:'#b8a6ff',f:{e:'wide',b:'sad',m:'wavy',x:['sweat'],ear:'low'},s:'Ich habe Angst. Mein Herz klopft ganz schnell.',th:'Was hilft, wenn ich Angst habe?',t:['Hol dir jemanden, dem du vertraust.','Langsam atmen: ein bis vier zählen, aus bis vier zählen.','Halt dein Kuscheltier ganz fest.','Sag laut: Ich bin mutig, auch wenn ich Angst habe.']},
+ {id:'enttaeuscht',g:'schwer',n:'enttäuscht',c:'#9fc3dc',f:{e:'down',b:'sad',m:'down',ear:'low'},s:'Ich bin enttäuscht. Ich hatte mir etwas anderes gewünscht.',th:'Was hilft, wenn ich enttäuscht bin?',t:['Sag, was du dir gewünscht hattest.','Kuscheln hilft.','Überlegt zusammen, ob es ein anderes Mal klappt.']},
+ {id:'eifersuechtig',g:'schwer',n:'eifersüchtig',c:'#b9d86a',f:{e:'side',b:'firm',m:'smirk'},s:'Ich bin eifersüchtig. Ich will das auch haben!',th:'Was hilft, wenn ich eifersüchtig bin?',t:['Sag, was du dir wünschst.','Frag nach Kuschelzeit nur für dich.','Denk an etwas, das du richtig gut kannst.']},
+ {id:'beleidigt',g:'schwer',n:'beleidigt',c:'#e3a0b8',f:{e:'half',b:'firm',m:'pout'},s:'Ich bin beleidigt. Hmpf! Das war nicht nett.',th:'Was hilft, wenn ich beleidigt bin?',t:['Sag, was dich gekränkt hat.','Eine kleine Pause und dann noch mal reden.','Manchmal hilft eine Entschuldigung.']},
+ {id:'einsam',g:'schwer',n:'einsam',c:'#a3a8d8',f:{e:'wide',b:'sad',m:'down',x:['rain','tear1'],ear:'low'},s:'Ich fühle mich einsam. Ich hätte gern jemanden bei mir.',th:'Was hilft, wenn ich einsam bin?',t:['Sag Mama oder Papa, dass du Gesellschaft möchtest.','Ruf jemanden an, den du magst.','Frag ein anderes Kind, ob es mitspielen will.']},
+ {id:'verletzt',g:'schwer',n:'verletzt',c:'#ff9e9e',f:{e:'dot',b:'sad',m:'wavy',x:['bandage','tear1'],ear:'low'},s:'Ich bin verletzt. Das hat wehgetan, außen oder innen drin.',th:'Was hilft, wenn mir etwas wehtut?',t:['Hol dir Hilfe von einem Erwachsenen.','Ein Pflaster oder ein Kühlpack.','Erzähl, was passiert ist.']},
+ {id:'schuldig',g:'schwer',n:'schuldig',c:'#c7b6e8',f:{e:'side',b:'sad',m:'grimace',x:['sweat'],ear:'low'},s:'Oje, ich habe etwas falsch gemacht. Das tut mir leid.',th:'Was hilft, wenn ich mich schuldig fühle?',t:['Sag: Es tut mir leid.','Überleg, wie du es wieder gut machen kannst.','Fehler machen alle. Du bist trotzdem lieb.']},
+ {id:'genervt',g:'schwer',n:'genervt',c:'#f0a868',f:{e:'up',b:'flat',m:'flat',x:['scribble']},s:'Ich bin genervt. Das reicht mir jetzt!',th:'Was hilft, wenn ich genervt bin?',t:['Kurz in ein anderes Zimmer gehen.','Sag ruhig: Bitte hör auf.','Ein Glas Wasser trinken.']},
+ {id:'angeekelt',g:'schwer',n:'angeekelt',c:'#9fd39a',f:{e:'squint',b:'firm',m:'yuck',x:['stink'],fill:'#e9e3a0'},s:'Iiih! Das finde ich eklig.',th:'Was hilft, wenn ich mich ekle?',t:['Schau einfach woanders hin.','Hände waschen hilft oft.','Du darfst sagen: Das mag ich nicht.']},
+ {id:'ungeduldig',g:'schwer',n:'ungeduldig',c:'#ffc062',f:{e:'dot',b:'firm',m:'flat',x:['clock'],ear:'up'},s:'Ich bin ungeduldig. Wann geht es endlich los?',th:'Was hilft beim Warten?',t:['Zähl langsam bis zwanzig.','Ein kleines Spiel zum Warten, zum Beispiel Ich sehe was, was du nicht siehst.','Frag, wie lange es noch dauert.']},
+ {id:'muede',g:'mehr',n:'müde',c:'#a3b4cc',f:{e:'sleepy',m:'yawn',x:['zzz'],ear:'low'},s:'Ich bin müde. Meine Augen fallen fast zu.',th:'Was hilft, wenn ich müde bin?',t:['Eine kleine Pause auf dem Sofa.','Etwas trinken.','Früh ins Bett gehen und eine Geschichte hören.']},
+ {id:'gelangweilt',g:'mehr',n:'gelangweilt',c:'#d2c8b2',f:{e:'half',b:'flat',m:'flat'},s:'Mir ist langweilig. Mir fällt nichts ein.',th:'Was hilft gegen Langeweile?',t:['Bau eine Höhle aus Decken.','Mal ein Bild oder bastel etwas.','Frag jemanden, ob ihr zusammen etwas spielt.']},
+ {id:'schuechtern',g:'mehr',n:'schüchtern',c:'#ffc3a4',f:{e:'side',b:'sad',m:'tiny',x:['blushbig'],ear:'low'},s:'Ich bin schüchtern. Ich traue mich gerade nicht so richtig.',th:'Was hilft, wenn ich schüchtern bin?',t:['Es ist okay, erst mal zuzuschauen.','Nimm jemanden an die Hand.','Probier ein kleines Hallo.']},
+ {id:'verlegen',g:'mehr',n:'verlegen',c:'#ffadc9',f:{e:'down',b:'up',m:'grimace',x:['blushbig','sweat']},s:'Das ist mir peinlich. Ich werde ganz rot.',th:'Was hilft, wenn mir etwas peinlich ist?',t:['Das passiert jedem mal, auch Erwachsenen.','Einfach mitlachen hilft oft.','Erzähl es später jemandem, dem du vertraust.']},
+ {id:'verwirrt',g:'mehr',n:'verwirrt',c:'#c6b3f2',f:{e:'swirl',b:'one',m:'wavy',x:['question']},s:'Ich bin verwirrt. Ich verstehe das nicht so richtig.',th:'Was hilft, wenn ich verwirrt bin?',t:['Frag nach: Kannst du das noch mal erklären?','Lass es dir zeigen.','Langsam, eins nach dem anderen.']},
+ {id:'krank',g:'mehr',n:'krank',c:'#c9d98f',f:{e:'half',b:'sad',m:'flat',x:['thermo'],ear:'low',fill:'#eee0a8'},s:'Ich fühle mich krank. Mir geht es gar nicht gut.',th:'Was hilft, wenn ich krank bin?',t:['Sag einem Erwachsenen Bescheid.','Viel trinken und ausruhen.','Kuscheln und ein Hörbuch hören.']}
+];
+const LV=[{n:'ein bisschen',r:14},{n:'mittel',r:21},{n:'ganz doll',r:28}];
+const R=['Schule','Freunde','Familie','Spielen','Tiere','Essen','Schlafen','Etwas anderes'];
+
+const heart=(x,y,s,fill)=>`<path d="M${x} ${y+s*.9}C${x-s*1.7} ${y-s*.1} ${x-s*.9} ${y-s*1.4} ${x} ${y-s*.45}C${x+s*.9} ${y-s*1.4} ${x+s*1.7} ${y-s*.1} ${x} ${y+s*.9}Z" fill="${fill}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>`;
+const star=(x,y,r,fill)=>{let p='';for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,rr=i%2?r*.45:r;p+=(i?'L':'M')+(x+rr*Math.cos(a)).toFixed(1)+' '+(y+rr*Math.sin(a)).toFixed(1)}return `<path d="${p}Z" fill="${fill}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`};
+const spark=(x,y,s)=>`<path d="M${x} ${y-s}Q${x} ${y} ${x+s} ${y}Q${x} ${y} ${x} ${y+s}Q${x} ${y} ${x-s} ${y}Q${x} ${y} ${x} ${y-s}Z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+const drop=(x,y,s)=>`<path d="M${x} ${y}Q${x-s} ${y+s*1.5} ${x} ${y+s*2}Q${x+s} ${y+s*1.5} ${x} ${y}Z" fill="#59b0ff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+const EX=[80,120], EY=92;
+const S=`stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
+const white=(x,dx,dy)=>`<circle cx="${x}" cy="${EY}" r="13" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="${x+dx}" cy="${EY+dy}" r="6.5" fill="${INK}"/><circle cx="${x+dx+2}" cy="${EY+dy-2}" r="2.2" fill="#fff"/>`;
+
+function eyes(t){
+  return EX.map((x,i)=>{switch(t){
+    case 'happy':return `<path d="M${x-11} ${EY+3}Q${x} ${EY-12} ${x+11} ${EY+3}" ${S}/>`;
+    case 'down':return `<path d="M${x-10} ${EY-1}Q${x} ${EY+8} ${x+10} ${EY-1}" ${S}/>`;
+    case 'wide':return white(x,0,1);
+    case 'up':return white(x,0,-5);
+    case 'cross':return white(x,i?-6:6,1);
+    case 'heart':return heart(x,EY-2,12,'#ff4f7b');
+    case 'star':return star(x,EY,14,'#ffe14d');
+    case 'wink':return i?`<path d="M${x-10} ${EY+2}Q${x} ${EY-10} ${x+10} ${EY+2}" ${S}/>`:`<circle cx="${x}" cy="${EY}" r="8.5" fill="${INK}"/><circle cx="${x+3}" cy="${EY-3}" r="2.8" fill="#fff"/>`;
+    case 'sleepy':return `<path d="M${x-11} ${EY+2}Q${x} ${EY+9} ${x+11} ${EY+2}" ${S}/><path d="M${x-7} ${EY+7}l-3 5M${x} ${EY+9}v5M${x+7} ${EY+7}l3 5" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+    case 'half':return `<path d="M${x-10} ${EY+1}A10 10 0 0 0 ${x+10} ${EY+1}Z" fill="${INK}"/><path d="M${x-12} ${EY+1}H${x+12}" ${S}/>`;
+    case 'side':return `<circle cx="${x+6}" cy="${EY+3}" r="8" fill="${INK}"/><circle cx="${x+8.5}" cy="${EY}" r="2.5" fill="#fff"/>`;
+    case 'swirl':return `<path d="M${x} ${EY}m0 0a2.5 2.5 0 1 1 2.5 2.5a5 5 0 1 1 -5 -5a7.5 7.5 0 1 1 7.5 7.5a10 10 0 0 1 -10 -10" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" fill="none"/>`;
+    case 'squint':return i?`<path d="M${x+9} ${EY-8}L${x-8} ${EY}L${x+9} ${EY+8}" ${S}/>`:`<path d="M${x-9} ${EY-8}L${x+8} ${EY}L${x-9} ${EY+8}" ${S}/>`;
+    default:return `<circle cx="${x}" cy="${EY}" r="8.5" fill="${INK}"/><circle cx="${x+3}" cy="${EY-3}" r="2.8" fill="#fff"/>`;
+  }}).join('');
+}
+function brows(t){
+  switch(t){
+    case 'sad':return `<path d="M66 76L90 69M134 76L110 69" ${S}/>`;
+    case 'angry':return `<path d="M64 66L92 78M136 66L108 78" ${S} stroke-width="7"/>`;
+    case 'firm':return `<path d="M66 70L91 77M134 70L109 77" ${S}/>`;
+    case 'up':return `<path d="M68 72Q80 64 92 71M108 71Q120 64 132 72" ${S}/>`;
+    case 'high':return `<path d="M66 67Q80 56 93 65M107 65Q120 56 134 67" ${S}/>`;
+    case 'one':return `<path d="M68 75H91M107 66Q120 56 134 66" ${S}/>`;
+    case 'flat':return `<path d="M68 76H91M109 76H132" ${S}/>`;
+    default:return '';
+  }
+}
+const NL=`<path d="M100 133V141" ${S}/>`;
+function mouth(t){
+  const w=`<path d="M80 141Q90 152 100 141Q110 152 120 141" ${S}/>`;
+  switch(t){
+    case 'grin':return `<path d="M76 141Q100 138 124 141Q120 170 100 170Q80 170 76 141Z" fill="#7a2b2b" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M86 160Q100 150 114 160Q108 169 100 169Q92 169 86 160Z" fill="#ff8a8a"/>`+NL;
+    case 'smile':return NL+w;
+    case 'tongue':return `<path d="M91 146Q90 168 100 168Q110 168 109 146Z" fill="#ff7f8f" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M100 150V160" stroke="#d94a66" stroke-width="2.5" stroke-linecap="round"/>`+NL+w;
+    case 'frown':return NL+`<path d="M80 157Q100 141 120 157" ${S}/>`;
+    case 'down':return NL+`<path d="M86 153Q100 145 114 153" ${S}/>`;
+    case 'teeth':return NL+`<rect x="76" y="143" width="48" height="20" rx="8" fill="#fff" stroke="${INK}" stroke-width="5"/><path d="M77 153H123M88 144V162M100 144V162M112 144V162" stroke="${INK}" stroke-width="3"/>`;
+    case 'o':return NL+`<ellipse cx="100" cy="153" rx="9" ry="11" fill="#7a2b2b" stroke="${INK}" stroke-width="5"/>`;
+    case 'yawn':return NL+`<ellipse cx="100" cy="155" rx="14" ry="15" fill="#7a2b2b" stroke="${INK}" stroke-width="5"/><ellipse cx="100" cy="163" rx="8" ry="5" fill="#ff8a8a"/>`;
+    case 'flat':return NL+`<path d="M86 148H114" ${S}/>`;
+    case 'wavy':return NL+`<path d="M80 151q5-6 10 0t10 0t10 0t10 0" ${S}/>`;
+    case 'tiny':return NL+`<path d="M91 145Q100 152 109 145" ${S}/>`;
+    case 'pout':return NL+`<ellipse cx="100" cy="151" rx="7" ry="5.5" fill="#ff8a8a" stroke="${INK}" stroke-width="4"/>`;
+    case 'smirk':return NL+`<path d="M84 150Q104 153 117 142" ${S}/>`;
+    case 'grimace':return NL+`<rect x="82" y="144" width="36" height="13" rx="6" fill="#fff" stroke="${INK}" stroke-width="4.5"/><path d="M94 145V156M106 145V156" stroke="${INK}" stroke-width="2.5"/>`;
+    case 'sigh':return NL+`<ellipse cx="100" cy="151" rx="6" ry="7" fill="#7a2b2b" stroke="${INK}" stroke-width="4"/>`;
+    case 'yuck':return NL+`<path d="M80 150q5-6 10 0t10 0t10 0t10 0" ${S}/><path d="M104 152Q104 168 112 166Q118 163 113 151" fill="#ff7f8f" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>`;
+    default:return NL;
+  }
+}
+function extras(list){
+  return (list||[]).map(x=>{switch(x){
+    case 'blush':return `<ellipse cx="66" cy="114" rx="10" ry="6" fill="#ff7f95" opacity=".5"/><ellipse cx="134" cy="114" rx="10" ry="6" fill="#ff7f95" opacity=".5"/>`;
+    case 'blushbig':return `<ellipse cx="66" cy="113" rx="13" ry="8" fill="#ff6f8a" opacity=".75"/><ellipse cx="134" cy="113" rx="13" ry="8" fill="#ff6f8a" opacity=".75"/><path d="M59 110l4-5M66 111l4-5M127 110l4-5M134 111l4-5" stroke="#d94a66" stroke-width="2.5" stroke-linecap="round"/>`;
+    case 'tears':return drop(72,104,7)+drop(128,104,8)+drop(150,132,5);
+    case 'tear1':return drop(128,104,7);
+    case 'sweat':return drop(150,44,8);
+    case 'steam':return `<g fill="#fff" stroke="${INK}" stroke-width="3.5"><circle cx="30" cy="34" r="9"/><circle cx="18" cy="20" r="6"/><circle cx="170" cy="34" r="9"/><circle cx="182" cy="20" r="6"/></g>`;
+    case 'sparkle':return spark(28,40,11)+spark(172,34,10)+spark(176,176,8)+spark(24,176,8);
+    case 'hearts':return heart(28,36,9,'#ff4f7b')+heart(172,30,10,'#ff4f7b')+heart(178,172,7,'#ff4f7b');
+    case 'bigheart':return heart(166,166,14,'#ff4f7b');
+    case 'bang':return `<path d="M172 16v26M24 24l8 20" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><circle cx="172" cy="54" r="4.5" fill="${INK}"/><circle cx="36" cy="54" r="4.5" fill="${INK}"/>`;
+    case 'zzz':return `<text x="148" y="44" font-family="Fredoka,sans-serif" font-weight="700" font-size="22" fill="${INK}">z</text><text x="162" y="26" font-family="Fredoka,sans-serif" font-weight="700" font-size="30" fill="${INK}">Z</text>`;
+    case 'zip':return `<path d="M16 96q-5 16 0 32M7 86q-8 26 0 52M184 96q5 16 0 32M193 86q8 26 0 52" ${S} stroke-width="4"/>`+spark(30,28,9)+spark(170,24,11);
+    case 'question':return `<text x="152" y="50" font-family="Fredoka,sans-serif" font-weight="700" font-size="44" fill="${INK}">?</text><text x="22" y="44" font-family="Fredoka,sans-serif" font-weight="700" font-size="28" fill="${INK}">?</text>`;
+    case 'thermo':return `<g transform="rotate(-25 118 152)"><rect x="110" y="147" width="46" height="10" rx="5" fill="#fff" stroke="${INK}" stroke-width="3"/><circle cx="156" cy="152" r="8" fill="#ff5a5a" stroke="${INK}" stroke-width="3"/><rect x="138" y="150" width="14" height="4" fill="#ff5a5a"/></g>`+drop(150,42,7);
+    case 'bandage':return `<g transform="rotate(-30 86 52)"><rect x="66" y="44" width="40" height="16" rx="7" fill="#ffd8a8" stroke="${INK}" stroke-width="3"/><rect x="80" y="44" width="12" height="16" fill="#f0b07c"/></g>`;
+    case 'puff':return `<g fill="#fff" stroke="${INK}" stroke-width="3"><circle cx="140" cy="164" r="7"/><circle cx="154" cy="160" r="9"/><circle cx="170" cy="166" r="11"/></g>`;
+    case 'rain':return `<g fill="#cfd6e6" stroke="${INK}" stroke-width="3"><circle cx="158" cy="26" r="10"/><circle cx="172" cy="20" r="12"/><circle cx="185" cy="28" r="9"/><rect x="156" y="26" width="30" height="10" rx="5" stroke="none"/></g><path d="M160 44l-3 7M172 46l-3 7M184 44l-3 7" stroke="#59b0ff" stroke-width="3" stroke-linecap="round"/>`;
+    case 'stink':return `<path d="M150 40q5-7 10 0t10 0t10 0M154 24q5-7 10 0t10 0" stroke="#4f9a3c" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M20 40q5-7 10 0t10 0" stroke="#4f9a3c" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+    case 'clock':return `<circle cx="168" cy="34" r="17" fill="#fff" stroke="${INK}" stroke-width="3.5"/><path d="M168 34V23M168 34l8 5" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`;
+    case 'scribble':return `<path d="M150 36c8-14 22-10 18 0s-20 6-14-4s26-8 22 4s-18 6-12-2" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" fill="none"/>`;
+    case 'mag':return `<circle cx="160" cy="160" r="14" fill="#dff6ff" fill-opacity=".8" stroke="${INK}" stroke-width="4"/><path d="M170 170l14 14" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`;
+    case 'notes':return `<g fill="${INK}"><ellipse cx="160" cy="46" rx="6" ry="4.5"/><ellipse cx="178" cy="40" rx="6" ry="4.5"/></g><path d="M165 46V24L183 19V40" stroke="${INK}" stroke-width="3" fill="none" stroke-linejoin="round"/>`;
+    default:return '';
+  }}).join('');
+}
+function ears(t){
+  const one={
+    flop:`<path d="M62 60Q22 50 12 90Q6 118 24 122Q40 120 44 98Q48 80 72 70Z"/>`,
+    low:`<path d="M60 64Q32 68 26 112Q20 154 36 164Q52 168 52 140Q52 110 72 72Z"/>`,
+    up:`<path d="M58 72Q36 50 40 18Q66 26 82 58Z"/><path d="M58 60Q48 46 48 30Q62 38 70 54Z" fill="#f3a7a0" stroke="none"/>`
+  }[t||'flop'];
+  return `<g fill="${EAR}" stroke="${INK}" stroke-width="5" stroke-linejoin="round">${one}<g transform="matrix(-1 0 0 1 200 0)">${one}</g></g>`;
+}
+function face(fe){
+  const fill=fe.fill||SKIN;
+  return `<svg viewBox="0 0 200 200" aria-hidden="true">
+<ellipse cx="100" cy="186" rx="52" ry="8" fill="rgba(0,0,0,.12)"/>
+<circle cx="100" cy="110" r="68" fill="${fill}" stroke="${INK}" stroke-width="5.5"/>
+<path d="M70 66Q100 46 130 66" stroke="#fff" stroke-opacity=".55" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M92 44Q90 24 108 26Q98 32 104 44" fill="${fill}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
+${brows(fe.b)}${eyes(fe.e)}<g transform="translate(0 -10)">${mouth(fe.m).replace(NL,'').replace('M80 141Q90 152 100 141Q110 152 120 141','M77 139Q100 160 123 139')}</g>${extras(fe.x)}</svg>`;
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const byId=id=>F.find(f=>f.id===id);
+const $=id=>document.getElementById(id);
+
+// Speicher
+const KEY='lilli-gefuehle-v1';
+let mem=[], canStore=true;
+function load(){try{const v=localStorage.getItem(KEY);return v?JSON.parse(v):[]}catch(e){canStore=false;return mem}}
+function store(list){mem=list;try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){canStore=false}}
+
+// Startseite
+$('grid').innerHTML=G.map(g=>`<h2>${g.n}</h2><div class="grid">${F.filter(f=>f.g===g.id).map(f=>`<button class="card" style="--c:${f.c}" data-id="${f.id}">${face(f.f)}<span>${f.n}</span></button>`).join('')}</div>`).join('');
+const h=new Date().getHours();
+$('hello').textContent=(h<11?'Guten Morgen, Lilli!':h>=18?'Guten Abend, Lilli!':'Hallo Lilli!')+' Wie fühlst du dich gerade?';
+
+// Detail
+let cur=null, lvl=null, rs=new Set();
+function open(id){
+  cur=byId(id); lvl=null; rs=new Set();
+  const sh=$('sheet'); sh.style.setProperty('--c',cur.c);
+  $('dface').innerHTML=face(cur.f);
+  $('dname').textContent='Ich bin '+cur.n;
+  $('dsay').textContent=cur.s;
+  $('levels').innerHTML=LV.map((l,i)=>`<button class="lv" data-l="${i}" aria-pressed="false"><i style="width:${l.r*2}px;height:${l.r*2}px"></i>${l.n}</button>`).join('');
+  $('reasons').innerHTML=R.map(r=>`<button class="chip" data-r="${r}" aria-pressed="false">${r}</button>`).join('');
+  $('note').value='';
+  $('tiphead').textContent=cur.th;
+  $('tips').innerHTML=cur.t.map(t=>`<li>${t}</li>`).join('');
+  sh.hidden=false; sh.scrollTop=0; document.body.style.overflow='hidden';
+  $('back').focus();
+}
+function close(){$('sheet').hidden=true;document.body.style.overflow='';try{speechSynthesis.cancel()}catch(e){}}
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)open(b.dataset.id)});
+$('back').addEventListener('click',close);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)close()});
+$('levels').addEventListener('click',e=>{const b=e.target.closest('.lv');if(!b)return;lvl=+b.dataset.l;for(const x of $('levels').children)x.setAttribute('aria-pressed',x===b)});
+$('reasons').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const r=b.dataset.r;rs.has(r)?rs.delete(r):rs.add(r);b.setAttribute('aria-pressed',rs.has(r))});
+if(!('speechSynthesis' in window))$('speak').hidden=true;
+$('speak').addEventListener('click',()=>{if(!cur)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Ich bin '+cur.n+'. '+cur.s);u.lang='de-DE';u.rate=.9;speechSynthesis.speak(u)}catch(e){}});
+
+let tt;
+function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2200)}
+$('save').addEventListener('click',()=>{
+  const list=load();
+  list.unshift({f:cur.id,l:lvl,r:[...rs],n:$('note').value.trim().slice(0,400),ts:Date.now()});
+  store(list.slice(0,500));
+  close(); show('diary'); toast('Gespeichert. Gut gemacht!');
+});
+
+// Tagebuch
+const fmt=new Intl.DateTimeFormat('de-DE',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function renderDiary(){
+  const list=load().filter(e=>byId(e.f));
+  $('storenote').textContent=canStore?'Das Tagebuch bleibt nur auf diesem Gerät gespeichert.':'Dieses Gerät erlaubt hier kein Speichern. Die Einträge gehen beim Schließen verloren.';
+  if(!list.length){$('diary').innerHTML=`<div class="empty" style="--c:#ffd447">${face(F[0].f)}<p>Noch keine Einträge. Tipp unten auf <b>Gefühle</b> und such dir eine Karte aus.</p></div>`;return}
+  const week=Date.now()-7*864e5, cnt={};
+  list.filter(e=>e.ts>=week).forEach(e=>cnt[e.f]=(cnt[e.f]||0)+1);
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+  const strip=top.length?`<h2>Diese Woche</h2><div class="strip">${top.map(([id,n])=>`<span style="--c:${byId(id).c}">${byId(id).n} ${n}×</span>`).join('')}</div>`:'';
+  $('diary').innerHTML=strip+`<h2>Alle Einträge</h2><ul class="entries">${list.map(e=>{const f=byId(e.f);const bits=[e.l!=null&&LV[e.l]?LV[e.l].n:'',(e.r||[]).join(', ')].filter(Boolean).map(esc).join(' · ');
+    return `<li class="entry" style="--c:${f.c}"><div class="mini">${face(f.f)}</div><div><b>${f.n}</b><p>${esc(fmt.format(new Date(e.ts)))}</p>${bits?`<p>${bits}</p>`:''}${e.n?`<p class="note">${esc(e.n)}</p>`:''}</div><button class="del" data-ts="${+e.ts}" aria-label="Eintrag löschen">✕</button></li>`}).join('')}</ul>`;
+}
+$('diary').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Löschen?';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='✕'}},3000);return}
+  store(load().filter(x=>x.ts!==+b.dataset.ts));renderDiary()});
+
+function show(v){
+  $('v-home').hidden=v!=='home';$('v-diary').hidden=v!=='diary';
+  $('t-home').setAttribute('aria-current',v==='home'?'page':'false');
+  $('t-diary').setAttribute('aria-current',v==='diary'?'page':'false');
+  if(v==='diary')renderDiary();
+  window.scrollTo(0,0);
+}
+$('t-home').addEventListener('click',()=>{close();show('home')});
+$('t-diary').addEventListener('click',()=>{close();show('diary')});
+show('home');
+}
+</script>
+</body>
+</html>
